@@ -470,16 +470,6 @@ void vprintf(buffer<Char>& buf, basic_string_view<Char> format,
       // Ignore '0' for non-numeric types or if '-' present.
       specs.set_fill(' ');
     }
-    if (specs.precision >= 0 && arg.type() == type::cstring_type) {
-      auto str = arg.visit(get_cstring<Char>());
-      if (str) {
-        auto str_end = str + specs.precision;
-        auto nul = std::find(str, str_end, Char());
-        auto sv = basic_string_view<Char>(
-            str, to_unsigned(nul != str_end ? nul - str : specs.precision));
-        arg = sv;
-      }
-    }
     if (specs.fill_unit<Char>() == '0') {
       if (is_arithmetic_type(arg.type()) && specs.align() != align::left) {
         specs.set_align(align::numeric);
@@ -541,6 +531,16 @@ void vprintf(buffer<Char>& buf, basic_string_view<Char> format,
     specs.set_type(parse_printf_presentation_type(type, arg.type(), upper));
     if (specs.type() == presentation_type::none)
       report_error("invalid format specifier");
+    if (specs.type() == presentation_type::string && specs.precision >= 0 &&
+        arg.type() == type::cstring_type) {
+      auto str = arg.visit(get_cstring<Char>());
+      if (str) {
+        auto max_len = to_unsigned(specs.precision);
+        size_t len = 0;
+        while (len < max_len && str[len] != Char()) ++len;
+        arg = basic_string_view<Char>(str, len);
+      }
+    }
     if (upper) specs.set_upper();
     // C requires no '0x' prefix for a zero value and, for '#o', a single '0'
     // when the value and the precision are both zero.
