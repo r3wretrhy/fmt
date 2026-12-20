@@ -334,6 +334,7 @@ TEST(printf_test, float_precision) {
 TEST(printf_test, string_precision) {
   char test[] = {'H', 'e', 'l', 'l', 'o'};
   EXPECT_EQ(fmt::sprintf("%.4s", test), "Hell");
+  EXPECT_EQ(fmt::sprintf("%.*s", std::numeric_limits<int>::max(), "hi"), "hi");
 }
 
 TEST(printf_test, utf8_string_width_and_precision) {
@@ -584,6 +585,10 @@ TEST(printf_test, pointer) {
   EXPECT_PRINTF(fmt::format("{:p}", s), "%p", s);
   const char* null_str = nullptr;
   EXPECT_PRINTF("0x0", "%p", null_str);
+  EXPECT_EQ(fmt::sprintf("%.3p", s), fmt::format("{:p}", s));
+  auto invalid =
+      reinterpret_cast<const char*>(static_cast<uintptr_t>(0x1234));
+  EXPECT_EQ(fmt::sprintf("%.3p", invalid), "0x1234");
 }
 
 enum test_enum { answer = 42 };
